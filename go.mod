@@ -5,6 +5,7 @@ go 1.24.9
 require (
 	github.com/BurntSushi/toml v1.5.0
 	github.com/stretchr/testify v1.11.1
+	golang.org/x/text v0.31.0
 )
 
 require (
