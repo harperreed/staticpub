@@ -22,8 +22,23 @@ type Manager struct {
 	repo        *git.Repository
 }
 
-// Clone clones the repository to WorkDir
+// Clone clones the repository to WorkDir, or opens it if it already exists
 func (m *Manager) Clone() error {
+	// Try to open existing repository first
+	repo, err := git.PlainOpen(m.WorkDir)
+	if err == nil {
+		// Repository already exists, use it
+		m.repo = repo
+		return nil
+	}
+
+	// If WorkDir equals RepoURL, it's a local repo that already exists
+	// Just open it (error above means it's not a git repo)
+	if m.WorkDir == m.RepoURL {
+		return fmt.Errorf("local repository not found at %s", m.WorkDir)
+	}
+
+	// Repository doesn't exist, clone it
 	var auth *http.BasicAuth
 	if m.Username != "" {
 		auth = &http.BasicAuth{
@@ -32,7 +47,7 @@ func (m *Manager) Clone() error {
 		}
 	}
 
-	repo, err := git.PlainClone(m.WorkDir, false, &git.CloneOptions{
+	repo, err = git.PlainClone(m.WorkDir, false, &git.CloneOptions{
 		URL:      m.RepoURL,
 		Auth:     auth,
 		Progress: nil,
@@ -44,6 +59,11 @@ func (m *Manager) Clone() error {
 
 	m.repo = repo
 	return nil
+}
+
+// IsCloned returns true if repository has been cloned
+func (m *Manager) IsCloned() bool {
+	return m.repo != nil
 }
 
 // CommitAndPush commits all changes and pushes to remote
@@ -76,7 +96,9 @@ func (m *Manager) CommitAndPush(message string) error {
 		return fmt.Errorf("failed to commit: %w", err)
 	}
 
-	// Push
+	fmt.Printf("Committed: %s\n", commit.String())
+
+	// Try to push (optional - may fail for local repos)
 	var auth *http.BasicAuth
 	if m.Username != "" {
 		auth = &http.BasicAuth{
@@ -89,10 +111,11 @@ func (m *Manager) CommitAndPush(message string) error {
 		Auth: auth,
 	})
 
+	// Ignore push errors for local repos or when already up to date
 	if err != nil && err != git.NoErrAlreadyUpToDate {
-		return fmt.Errorf("failed to push: %w", err)
+		fmt.Printf("Push skipped: %v\n", err)
+		// Don't return error - commit succeeded which is what matters
 	}
 
-	fmt.Printf("Committed: %s\n", commit.String())
 	return nil
 }

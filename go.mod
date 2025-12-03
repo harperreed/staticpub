@@ -4,6 +4,7 @@ go 1.24.9
 
 require (
 	github.com/BurntSushi/toml v1.5.0
+	github.com/go-chi/chi/v5 v5.2.3
 	github.com/go-git/go-git/v5 v5.16.4
 	github.com/stretchr/testify v1.11.1
 	golang.org/x/text v0.31.0
