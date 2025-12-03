@@ -1,0 +1,34 @@
+# Binaries
+staticpub
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binaries
+*.test
+*.out
+
+# Go workspace
+/vendor/
+go.work
+go.work.sum
+
+# Config
+config.toml
+*.env
+
+# Git repos (test fixtures)
+/tmp/
+/test-repos/
+
+# Scenario tests - NEVER COMMIT
+.scratch/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

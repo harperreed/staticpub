@@ -1,0 +1,26 @@
+# Git repository configuration
+repo_url = "git@github.com:user/blog.git"
+branch = "main"
+
+# Git author info for commits
+author_name = "Micropub Server"
+author_email = "micropub@example.com"
+
+# IndieAuth configuration
+indieauth_endpoint = "https://tokens.indieauth.com/token"
+
+# Site configuration
+site_url = "https://example.com"
+
+# Server configuration
+port = "1973"
+
+# Static site generator (hugo, jekyll, eleventy)
+generator_type = "hugo"
+
+# Post type to section mapping
+[sections]
+article = "articles"
+note = "notes"
+photo = "photos"
+media = "media"
