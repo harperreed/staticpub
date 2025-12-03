@@ -32,10 +32,9 @@ func (m *Manager) Clone() error {
 		return nil
 	}
 
-	// If WorkDir equals RepoURL, it's a local repo that already exists
-	// Just open it (error above means it's not a git repo)
+	// If WorkDir equals RepoURL, it's a local repo that should exist
 	if m.WorkDir == m.RepoURL {
-		return fmt.Errorf("local repository not found at %s", m.WorkDir)
+		return fmt.Errorf("path %s is not a git repository (or does not exist)", m.WorkDir)
 	}
 
 	// Repository doesn't exist, clone it

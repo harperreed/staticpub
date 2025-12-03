@@ -91,6 +91,8 @@ func TestValidation(t *testing.T) {
 			cfg: Config{
 				RepoURL:           "git@github.com:test/repo.git",
 				Branch:            "main",
+				AuthorName:        "Test Author",
+				AuthorEmail:       "test@example.com",
 				IndieAuthEndpoint: "https://tokens.indieauth.com/token",
 				SiteURL:           "https://example.com",
 				GeneratorType:     "hugo",

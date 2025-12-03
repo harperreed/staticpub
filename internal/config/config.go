@@ -87,6 +87,12 @@ func (c *Config) Validate() error {
 	if c.RepoURL == "" {
 		return errors.New("repo_url is required")
 	}
+	if c.AuthorName == "" {
+		return errors.New("author_name is required for git commits")
+	}
+	if c.AuthorEmail == "" {
+		return errors.New("author_email is required for git commits")
+	}
 	if c.IndieAuthEndpoint == "" {
 		return errors.New("indieauth_endpoint is required")
 	}

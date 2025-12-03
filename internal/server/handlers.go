@@ -39,7 +39,9 @@ func (s *Server) HandleMicropub(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		// Update generator content dir
-		s.generator.(*generator.HugoGenerator).ContentDir = filepath.Join(s.git.WorkDir, "content")
+		if gen, ok := s.generator.(*generator.HugoGenerator); ok {
+			gen.ContentDir = filepath.Join(s.git.WorkDir, "content")
+		}
 	}
 
 	// Create post
@@ -50,15 +52,18 @@ func (s *Server) HandleMicropub(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Commit and push
-	commitMsg := fmt.Sprintf("New post: %s\n\n🤖 Generated with Claude Code\n\nCo-Authored-By: Claude <noreply@anthropic.com>",
-		post.GetTitle())
+	postType := post.DetermineType()
+	title := post.GetTitle()
+	if title == "" {
+		title = "untitled"
+	}
+	commitMsg := fmt.Sprintf("Add %s: %s", postType, title)
 	if err := s.git.CommitAndPush(commitMsg); err != nil {
 		http.Error(w, fmt.Sprintf("Git commit failed: %v", err), http.StatusInternalServerError)
 		return
 	}
 
 	// Generate post URL
-	postType := post.DetermineType()
 	section := s.config.Sections[postType]
 	slug := filepath.Base(postPath)
 	postURL := fmt.Sprintf("%s/%s/%s/", s.config.SiteURL, section, slug)

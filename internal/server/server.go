@@ -59,7 +59,10 @@ func New(cfg *config.Config) (*Server, error) {
 
 // isRemoteURL checks if a URL is remote (http/https/git)
 func isRemoteURL(url string) bool {
-	return len(url) > 0 && (url[0:4] == "http" || url[0:4] == "git@" || url[0:3] == "ssh")
+	if len(url) < 3 {
+		return false
+	}
+	return (len(url) >= 4 && (url[0:4] == "http" || url[0:4] == "git@")) || url[0:3] == "ssh"
 }
 
 func (s *Server) setupRoutes() {

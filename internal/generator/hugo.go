@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/harper/staticpub/internal/micropub"
@@ -71,9 +70,9 @@ func (h *HugoGenerator) generatePostPath(postType, slug string, publishedTime ti
 		section = "posts"
 	}
 
-	dateSlug := GenerateSlugWithDate("", "", publishedTime)
-	datePrefix := strings.Split(dateSlug, "-")[0:3] // YYYY-MM-DD
-	finalSlug := fmt.Sprintf("%s-%s", strings.Join(datePrefix, "-"), slug)
+	// Add YYYY-MM-DD prefix to slug
+	datePrefix := publishedTime.Format("2006-01-02")
+	finalSlug := fmt.Sprintf("%s-%s", datePrefix, slug)
 
 	return filepath.Join(h.ContentDir, section, finalSlug)
 }
