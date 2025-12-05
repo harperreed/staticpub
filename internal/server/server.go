@@ -3,77 +3,114 @@
 package server
 
 import (
+	"database/sql"
+	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/harper/staticpub/internal/config"
-	"github.com/harper/staticpub/internal/generator"
-	"github.com/harper/staticpub/internal/git"
+	"github.com/harper/staticpub/internal/database"
+	"github.com/harper/staticpub/internal/handlers"
+	appMiddleware "github.com/harper/staticpub/internal/middleware"
+	"github.com/harper/staticpub/internal/session"
+	"github.com/harper/staticpub/internal/templates"
 )
 
 type Server struct {
-	config    *config.Config
-	generator generator.StaticSiteGenerator
-	git       *git.Manager
-	router    *chi.Mux
+	config *config.Config
+	db     *sql.DB
+	router *chi.Mux
 }
 
 func New(cfg *config.Config) (*Server, error) {
-	// Determine work directory
-	// If repo URL is a local path, use it directly
-	// Otherwise, clone to a temp directory
-	workDir := "/tmp/staticpub-work"
-	if !isRemoteURL(cfg.RepoURL) {
-		// Local path - work directly in it
-		workDir = cfg.RepoURL
+	// Initialize database
+	db, err := database.Init(cfg.DatabasePath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to init database: %w", err)
 	}
 
-	// Initialize Hugo generator
-	gen := &generator.HugoGenerator{
-		ContentDir: "/tmp/content", // Will be set from git workdir
-		SiteURL:    cfg.SiteURL,
-		Sections:   cfg.Sections,
+	// Create session store
+	sessionStore := session.NewStore([]byte(cfg.SessionSecret))
+
+	// Encryption and JWT keys
+	encryptionKey := []byte(cfg.EncryptionKey)
+	jwtSecret := []byte(cfg.JWTSecret)
+
+	// Create handlers
+	githubOAuth := &handlers.GitHubOAuthHandler{
+		ClientID:      cfg.GitHubClientID,
+		ClientSecret:  cfg.GitHubClientSecret,
+		ServiceURL:    cfg.ServiceURL,
+		SessionStore:  sessionStore,
+		DB:            db,
+		EncryptionKey: encryptionKey,
 	}
 
-	// Initialize git manager
-	gitMgr := &git.Manager{
-		RepoURL:     cfg.RepoURL,
-		Branch:      cfg.Branch,
-		WorkDir:     workDir,
-		AuthorName:  cfg.AuthorName,
-		AuthorEmail: cfg.AuthorEmail,
+	indieAuth := &handlers.IndieAuthHandler{
+		SessionStore: sessionStore,
+		DB:           db,
+		JWTSecret:    jwtSecret,
 	}
 
+	dashboard := &handlers.DashboardHandler{
+		SessionStore:  sessionStore,
+		DB:            db,
+		EncryptionKey: encryptionKey,
+		ServiceURL:    cfg.ServiceURL,
+	}
+
+	discovery := &handlers.DiscoveryHandler{
+		DB:         db,
+		ServiceURL: cfg.ServiceURL,
+	}
+
+	// Setup router
+	r := chi.NewRouter()
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
+	r.Use(middleware.Timeout(60 * time.Second))
+
+	// Public routes
+	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
+		templates.Landing().Render(r.Context(), w)
+	})
+	r.Get("/@{username}", discovery.Show)
+
+	// GitHub OAuth
+	r.Get("/auth/github", githubOAuth.Initiate)
+	r.Get("/auth/github/callback", githubOAuth.Callback)
+
+	// Authenticated routes (require session)
+	r.Get("/setup", githubOAuth.ShowSetup)
+	r.Get("/dashboard", dashboard.Show)
+	r.Post("/disconnect", dashboard.Disconnect)
+	r.Delete("/tokens/{id}", dashboard.RevokeToken)
+
+	// IndieAuth endpoints
+	r.Get("/auth/authorize", indieAuth.Authorize)
+	r.Post("/auth/authorize", indieAuth.Authorize)
+	r.Post("/auth/token", indieAuth.Token)
+
+	// Create server instance for handler methods
 	s := &Server{
-		config:    cfg,
-		generator: gen,
-		git:       gitMgr,
-		router:    chi.NewRouter(),
+		config: cfg,
+		db:     db,
+		router: r,
 	}
 
-	s.setupRoutes()
+	// Micropub (with auth middleware)
+	r.With(appMiddleware.RequireAuth(jwtSecret, db, encryptionKey)).Post("/micropub", s.HandleMicropub)
+	r.Get("/micropub", s.HandleMicropubQuery)
+
+	// Media endpoint
+	r.Post("/media", s.HandleMedia)
+
+	// Health check
+	r.Get("/health", s.HandleHealth)
+
 	return s, nil
-}
-
-// isRemoteURL checks if a URL is remote (http/https/git)
-func isRemoteURL(url string) bool {
-	if len(url) < 3 {
-		return false
-	}
-	return (len(url) >= 4 && (url[0:4] == "http" || url[0:4] == "git@")) || url[0:3] == "ssh"
-}
-
-func (s *Server) setupRoutes() {
-	s.router.Use(middleware.Logger)
-	s.router.Use(middleware.Recoverer)
-	s.router.Use(middleware.Timeout(60 * time.Second))
-
-	s.router.Post("/micropub", s.HandleMicropub)
-	s.router.Get("/micropub", s.HandleMicropubQuery)
-	s.router.Post("/media", s.HandleMedia)
-	s.router.Get("/health", s.HandleHealth)
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {

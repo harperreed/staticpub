@@ -1,6 +1,7 @@
 package models
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -154,7 +155,7 @@ func TestDeleteRefreshToken(t *testing.T) {
 	err = token.Create(db, plainToken)
 	require.NoError(t, err)
 
-	err = DeleteRefreshToken(db, token.ID)
+	err = DeleteRefreshToken(db, fmt.Sprintf("%d", token.ID))
 	require.NoError(t, err)
 
 	_, err = GetRefreshTokenByHash(db, plainToken)
