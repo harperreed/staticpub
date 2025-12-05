@@ -1,0 +1,19 @@
+package templates
+
+templ Discovery(username, serviceURL string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+			<title>{ username } - staticpub</title>
+			<link rel="authorization_endpoint" href={ templ.URL(serviceURL + "/auth/authorize") }/>
+			<link rel="token_endpoint" href={ templ.URL(serviceURL + "/auth/token") }/>
+			<link rel="micropub" href={ templ.URL(serviceURL + "/micropub") }/>
+		</head>
+		<body>
+			<h1>{ username }</h1>
+			<p>This is an IndieAuth identity page for { username }.</p>
+		</body>
+	</html>
+}

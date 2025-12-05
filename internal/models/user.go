@@ -136,3 +136,14 @@ func (u *User) Update(db *sql.DB, encryptionKey []byte) error {
 
 	return err
 }
+
+func GetUserByUsername(db *sql.DB, username string) (*User, error) {
+	user := &User{}
+	err := db.QueryRow(`
+		SELECT id, github_id, github_username, created_at, updated_at
+		FROM users
+		WHERE github_username = ?
+	`, username).Scan(&user.ID, &user.GitHubID, &user.GitHubUsername, &user.CreatedAt, &user.UpdatedAt)
+
+	return user, err
+}
