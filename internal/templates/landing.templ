@@ -1,0 +1,14 @@
+// internal/templates/landing.templ
+package templates
+
+templ Landing() {
+	@Base("Welcome") {
+		<div class="text-center py-12">
+			<h2 class="text-4xl font-bold mb-4">IndieAuth Provider for Hugo</h2>
+			<p class="text-xl text-gray-600 mb-8">Connect your GitHub account to publish via Micropub</p>
+			<a href="/auth/github" class="inline-block bg-gray-900 text-white px-6 py-3 rounded-lg hover:bg-gray-800">
+				Connect with GitHub
+			</a>
+		</div>
+	}
+}

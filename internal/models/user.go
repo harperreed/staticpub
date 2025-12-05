@@ -110,3 +110,29 @@ func GetUserByID(db *sql.DB, id int64, encryptionKey []byte) (*User, error) {
 
 	return &u, nil
 }
+
+func (u *User) Update(db *sql.DB, encryptionKey []byte) error {
+	encryptedToken, err := crypto.Encrypt(u.GitHubToken, encryptionKey)
+	if err != nil {
+		return fmt.Errorf("failed to encrypt token: %w", err)
+	}
+
+	var encryptedRefresh sql.NullString
+	if u.GitHubRefreshToken != "" {
+		encrypted, err := crypto.Encrypt(u.GitHubRefreshToken, encryptionKey)
+		if err != nil {
+			return fmt.Errorf("failed to encrypt refresh token: %w", err)
+		}
+		encryptedRefresh = sql.NullString{String: encrypted, Valid: true}
+	}
+
+	_, err = db.Exec(`
+		UPDATE users
+		SET github_token_encrypted = ?,
+		    github_refresh_token_encrypted = ?,
+		    updated_at = CURRENT_TIMESTAMP
+		WHERE id = ?
+	`, encryptedToken, encryptedRefresh, u.ID)
+
+	return err
+}

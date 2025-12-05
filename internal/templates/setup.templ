@@ -1,0 +1,37 @@
+// internal/templates/setup.templ
+package templates
+
+templ Setup(username string) {
+	@Base("Setup") {
+		<div class="max-w-2xl mx-auto">
+			<h2 class="text-2xl font-bold mb-6">Configure Your Site</h2>
+			<p class="text-gray-600 mb-6">Connected as <strong>{ username }</strong></p>
+
+			<form method="POST" action="/sites" class="space-y-4">
+				<div>
+					<label class="block text-sm font-medium mb-2">Site URL</label>
+					<input type="url" name="site_url" required
+						class="w-full border rounded px-3 py-2"
+						placeholder="https://yourblog.com"/>
+				</div>
+
+				<div>
+					<label class="block text-sm font-medium mb-2">Repository URL</label>
+					<input type="url" name="repo_url" required
+						class="w-full border rounded px-3 py-2"
+						placeholder="https://github.com/username/repo"/>
+				</div>
+
+				<div>
+					<label class="block text-sm font-medium mb-2">Branch</label>
+					<input type="text" name="branch" value="main"
+						class="w-full border rounded px-3 py-2"/>
+				</div>
+
+				<button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
+					Continue
+				</button>
+			</form>
+		</div>
+	}
+}
