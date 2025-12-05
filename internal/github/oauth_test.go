@@ -261,3 +261,46 @@ func TestGetUserInfoError(t *testing.T) {
 		t.Fatal("Expected error, got nil")
 	}
 }
+
+func TestRefreshTokenFormEncoded(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/x-www-form-urlencoded")
+		w.Write([]byte("access_token=form_new_token&refresh_token=form_new_refresh&expires_in=7200"))
+	}))
+	defer server.Close()
+
+	ctx := context.Background()
+	token, err := RefreshToken(ctx, "test_client", "test_secret", "test_refresh", server.URL)
+	if err != nil {
+		t.Fatalf("RefreshToken failed: %v", err)
+	}
+
+	if token.AccessToken != "form_new_token" {
+		t.Errorf("Expected access token form_new_token, got %s", token.AccessToken)
+	}
+
+	if token.RefreshToken != "form_new_refresh" {
+		t.Errorf("Expected refresh token form_new_refresh, got %s", token.RefreshToken)
+	}
+
+	if token.ExpiresIn != 7200 {
+		t.Errorf("Expected expires_in 7200, got %d", token.ExpiresIn)
+	}
+}
+
+func TestRefreshTokenError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"error":             "invalid_grant",
+			"error_description": "The refresh_token is invalid or expired.",
+		})
+	}))
+	defer server.Close()
+
+	ctx := context.Background()
+	_, err := RefreshToken(ctx, "test_client", "test_secret", "bad_refresh", server.URL)
+	if err == nil {
+		t.Fatal("Expected error, got nil")
+	}
+}
