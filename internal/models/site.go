@@ -19,7 +19,13 @@ type Site struct {
 }
 
 func (s *Site) Create(db *sql.DB) error {
-	result, err := db.Exec(`
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	result, err := tx.Exec(`
 		INSERT INTO sites (user_id, site_url, repo_url, repo_branch)
 		VALUES (?, ?, ?, ?)
 	`, s.UserID, s.SiteURL, s.RepoURL, s.RepoBranch)
@@ -47,12 +53,16 @@ func (s *Site) Create(db *sql.DB) error {
 	}
 
 	for key, value := range s.Config {
-		_, err = db.Exec(`
+		_, err = tx.Exec(`
 			INSERT INTO site_config (site_id, key, value) VALUES (?, ?, ?)
 		`, s.ID, key, value)
 		if err != nil {
 			return fmt.Errorf("failed to insert config: %w", err)
 		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
 	return nil
@@ -84,6 +94,10 @@ func GetSiteByID(db *sql.DB, id int64) (*Site, error) {
 			return nil, fmt.Errorf("failed to scan config: %w", err)
 		}
 		s.Config[key] = value
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating config rows: %w", err)
 	}
 
 	return &s, nil
@@ -124,6 +138,10 @@ func GetSitesByUserID(db *sql.DB, userID int64) ([]*Site, error) {
 		configRows.Close()
 
 		sites = append(sites, &s)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating site rows: %w", err)
 	}
 
 	return sites, nil

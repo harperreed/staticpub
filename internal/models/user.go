@@ -26,9 +26,13 @@ func (u *User) Create(db *sql.DB, encryptionKey []byte) error {
 		return fmt.Errorf("failed to encrypt token: %w", err)
 	}
 
-	encryptedRefresh, err := crypto.Encrypt(u.GitHubRefreshToken, encryptionKey)
-	if err != nil {
-		return fmt.Errorf("failed to encrypt refresh token: %w", err)
+	var encryptedRefresh sql.NullString
+	if u.GitHubRefreshToken != "" {
+		encrypted, err := crypto.Encrypt(u.GitHubRefreshToken, encryptionKey)
+		if err != nil {
+			return fmt.Errorf("failed to encrypt refresh token: %w", err)
+		}
+		encryptedRefresh = sql.NullString{String: encrypted, Valid: true}
 	}
 
 	result, err := db.Exec(`
@@ -51,7 +55,8 @@ func (u *User) Create(db *sql.DB, encryptionKey []byte) error {
 
 func GetUserByGitHubID(db *sql.DB, githubID int64, encryptionKey []byte) (*User, error) {
 	var u User
-	var encryptedToken, encryptedRefresh string
+	var encryptedToken string
+	var encryptedRefresh sql.NullString
 
 	err := db.QueryRow(`
 		SELECT id, github_id, github_username, github_token_encrypted, github_refresh_token_encrypted, created_at, updated_at
@@ -67,9 +72,11 @@ func GetUserByGitHubID(db *sql.DB, githubID int64, encryptionKey []byte) (*User,
 		return nil, fmt.Errorf("failed to decrypt token: %w", err)
 	}
 
-	u.GitHubRefreshToken, err = crypto.Decrypt(encryptedRefresh, encryptionKey)
-	if err != nil {
-		return nil, fmt.Errorf("failed to decrypt refresh token: %w", err)
+	if encryptedRefresh.Valid {
+		u.GitHubRefreshToken, err = crypto.Decrypt(encryptedRefresh.String, encryptionKey)
+		if err != nil {
+			return nil, fmt.Errorf("failed to decrypt refresh token: %w", err)
+		}
 	}
 
 	return &u, nil
@@ -77,7 +84,8 @@ func GetUserByGitHubID(db *sql.DB, githubID int64, encryptionKey []byte) (*User,
 
 func GetUserByID(db *sql.DB, id int64, encryptionKey []byte) (*User, error) {
 	var u User
-	var encryptedToken, encryptedRefresh string
+	var encryptedToken string
+	var encryptedRefresh sql.NullString
 
 	err := db.QueryRow(`
 		SELECT id, github_id, github_username, github_token_encrypted, github_refresh_token_encrypted, created_at, updated_at
@@ -93,9 +101,11 @@ func GetUserByID(db *sql.DB, id int64, encryptionKey []byte) (*User, error) {
 		return nil, fmt.Errorf("failed to decrypt token: %w", err)
 	}
 
-	u.GitHubRefreshToken, err = crypto.Decrypt(encryptedRefresh, encryptionKey)
-	if err != nil {
-		return nil, fmt.Errorf("failed to decrypt refresh token: %w", err)
+	if encryptedRefresh.Valid {
+		u.GitHubRefreshToken, err = crypto.Decrypt(encryptedRefresh.String, encryptionKey)
+		if err != nil {
+			return nil, fmt.Errorf("failed to decrypt refresh token: %w", err)
+		}
 	}
 
 	return &u, nil

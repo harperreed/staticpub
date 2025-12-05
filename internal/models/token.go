@@ -87,5 +87,9 @@ func GetRefreshTokensByUserID(db *sql.DB, userID int64) ([]*RefreshToken, error)
 		tokens = append(tokens, &rt)
 	}
 
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating refresh token rows: %w", err)
+	}
+
 	return tokens, nil
 }
