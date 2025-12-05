@@ -1,0 +1,95 @@
+package templates
+
+import "github.com/harper/staticpub/internal/models"
+import "fmt"
+
+templ Dashboard(user *models.User, site *models.Site, tokens []*models.RefreshToken, serviceURL string) {
+	@Base("Dashboard") {
+		<div class="space-y-8">
+			<!-- Connected Account -->
+			<div class="bg-white border rounded-lg p-6">
+				<h3 class="text-lg font-semibold mb-4">Connected Account</h3>
+				<div class="flex items-center justify-between">
+					<div>
+						<p class="font-medium">{ user.GitHubUsername }</p>
+						<p class="text-sm text-gray-600">GitHub Account</p>
+					</div>
+					<form method="POST" action="/disconnect">
+						<button type="submit" class="text-red-600 hover:text-red-700">
+							Disconnect
+						</button>
+					</form>
+				</div>
+			</div>
+
+			<!-- Site Configuration -->
+			<div class="bg-white border rounded-lg p-6">
+				<h3 class="text-lg font-semibold mb-4">Site Configuration</h3>
+				<dl class="space-y-2">
+					<div>
+						<dt class="text-sm text-gray-600">Site URL</dt>
+						<dd class="font-medium">{ site.SiteURL }</dd>
+					</div>
+					<div>
+						<dt class="text-sm text-gray-600">Repository</dt>
+						<dd>
+							<a href={ templ.URL(site.RepoURL) } target="_blank" class="text-blue-600 hover:underline">
+								{ site.RepoURL }
+							</a>
+						</dd>
+					</div>
+					<div>
+						<dt class="text-sm text-gray-600">Branch</dt>
+						<dd class="font-medium">{ site.RepoBranch }</dd>
+					</div>
+				</dl>
+			</div>
+
+			<!-- Identity URLs -->
+			<div class="bg-white border rounded-lg p-6">
+				<h3 class="text-lg font-semibold mb-4">Identity URLs</h3>
+				<div class="space-y-4">
+					<div>
+						<p class="text-sm text-gray-600 mb-2">Service URL (ready to use)</p>
+						<code class="block bg-gray-100 px-3 py-2 rounded">
+							{ serviceURL }/@{ user.GitHubUsername }
+						</code>
+					</div>
+					<div>
+						<p class="text-sm text-gray-600 mb-2">Add to your site's HTML:</p>
+						<code class="block bg-gray-100 px-3 py-2 rounded text-xs">
+							&lt;link rel="authorization_endpoint" href="{ serviceURL }/auth/authorize"&gt;<br/>
+							&lt;link rel="token_endpoint" href="{ serviceURL }/auth/token"&gt;
+						</code>
+					</div>
+				</div>
+			</div>
+
+			<!-- Active Tokens -->
+			<div class="bg-white border rounded-lg p-6">
+				<h3 class="text-lg font-semibold mb-4">Active Tokens</h3>
+				if len(tokens) == 0 {
+					<p class="text-gray-600">No active tokens</p>
+				} else {
+					<div class="space-y-2" id="token-list">
+						for _, token := range tokens {
+							<div class="flex items-center justify-between border-b py-2">
+								<div>
+									<p class="font-medium">Token { fmt.Sprintf("%d", token.ID) }</p>
+									<p class="text-sm text-gray-600">Created { token.CreatedAt.Format("2006-01-02") }</p>
+								</div>
+								<button
+									hx-delete={ "/tokens/" + fmt.Sprintf("%d", token.ID) }
+									hx-target="#token-list"
+									hx-swap="outerHTML"
+									class="text-red-600 hover:text-red-700 text-sm">
+									Revoke
+								</button>
+							</div>
+						}
+					</div>
+				}
+			</div>
+		</div>
+	}
+}

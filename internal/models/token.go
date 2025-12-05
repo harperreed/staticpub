@@ -60,15 +60,15 @@ func GetRefreshTokenByHash(db *sql.DB, token string) (*RefreshToken, error) {
 	return &rt, nil
 }
 
-func DeleteRefreshToken(db *sql.DB, id int64) error {
-	_, err := db.Exec(`DELETE FROM refresh_tokens WHERE id = ?`, id)
+func DeleteRefreshToken(db *sql.DB, tokenID string) error {
+	_, err := db.Exec(`DELETE FROM refresh_tokens WHERE id = ?`, tokenID)
 	if err != nil {
 		return fmt.Errorf("failed to delete refresh token: %w", err)
 	}
 	return nil
 }
 
-func GetRefreshTokensByUserID(db *sql.DB, userID int64) ([]*RefreshToken, error) {
+func ListRefreshTokensByUserID(db *sql.DB, userID int64) ([]*RefreshToken, error) {
 	rows, err := db.Query(`
 		SELECT id, user_id, site_id, token_hash, scope, expires_at, created_at
 		FROM refresh_tokens WHERE user_id = ? ORDER BY created_at DESC
@@ -92,4 +92,9 @@ func GetRefreshTokensByUserID(db *sql.DB, userID int64) ([]*RefreshToken, error)
 	}
 
 	return tokens, nil
+}
+
+// GetRefreshTokensByUserID is deprecated, use ListRefreshTokensByUserID
+func GetRefreshTokensByUserID(db *sql.DB, userID int64) ([]*RefreshToken, error) {
+	return ListRefreshTokensByUserID(db, userID)
 }
