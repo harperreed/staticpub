@@ -1,19 +1,16 @@
-# Git repository configuration
-repo_url = "git@github.com:user/blog.git"
-branch = "main"
+# GitHub OAuth App (create at github.com/settings/developers)
+github_client_id = "your_github_client_id"
+github_client_secret = "your_github_client_secret"
 
-# Git author info for commits
-author_name = "Micropub Server"
-author_email = "micropub@example.com"
+# Security (generate random 32+ byte strings)
+jwt_secret = "your-random-jwt-secret-key"
+encryption_key = "12345678901234567890123456789012"  # Must be exactly 32 bytes
+session_secret = "your-random-session-secret"
 
-# IndieAuth configuration
-indieauth_endpoint = "https://tokens.indieauth.com/token"
-
-# Site configuration
-site_url = "https://example.com"
-
-# Server configuration
+# Service
+service_url = "https://staticpub.example.com"
 port = "1973"
+database_path = "./staticpub.db"
 
 # Static site generator (hugo, jekyll, eleventy)
 generator_type = "hugo"

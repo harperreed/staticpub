@@ -28,6 +28,19 @@ type Config struct {
 	// Generator configuration
 	GeneratorType string            `toml:"generator_type"`
 	Sections      map[string]string `toml:"sections"`
+
+	// GitHub OAuth
+	GitHubClientID     string `toml:"github_client_id"`
+	GitHubClientSecret string `toml:"github_client_secret"`
+
+	// Security
+	JWTSecret     string `toml:"jwt_secret"`
+	EncryptionKey string `toml:"encryption_key"`
+	SessionSecret string `toml:"session_secret"`
+
+	// Service
+	ServiceURL   string `toml:"service_url"`
+	DatabasePath string `toml:"database_path"`
 }
 
 // Load configuration from file or environment variables
@@ -78,26 +91,54 @@ func Load(configFile string) (*Config, error) {
 	if v := os.Getenv("GENERATOR_TYPE"); v != "" {
 		cfg.GeneratorType = v
 	}
+	if v := os.Getenv("GITHUB_CLIENT_ID"); v != "" {
+		cfg.GitHubClientID = v
+	}
+	if v := os.Getenv("GITHUB_CLIENT_SECRET"); v != "" {
+		cfg.GitHubClientSecret = v
+	}
+	if v := os.Getenv("JWT_SECRET"); v != "" {
+		cfg.JWTSecret = v
+	}
+	if v := os.Getenv("ENCRYPTION_KEY"); v != "" {
+		cfg.EncryptionKey = v
+	}
+	if v := os.Getenv("SESSION_SECRET"); v != "" {
+		cfg.SessionSecret = v
+	}
+	if v := os.Getenv("SERVICE_URL"); v != "" {
+		cfg.ServiceURL = v
+	}
+	if v := os.Getenv("DATABASE_PATH"); v != "" {
+		cfg.DatabasePath = v
+	}
 
 	return cfg, cfg.Validate()
 }
 
 // Validate checks that required fields are set
 func (c *Config) Validate() error {
-	if c.RepoURL == "" {
-		return errors.New("repo_url is required")
+	if c.GitHubClientID == "" {
+		return errors.New("github_client_id is required")
 	}
-	if c.AuthorName == "" {
-		return errors.New("author_name is required for git commits")
+	if c.GitHubClientSecret == "" {
+		return errors.New("github_client_secret is required")
 	}
-	if c.AuthorEmail == "" {
-		return errors.New("author_email is required for git commits")
+	if c.JWTSecret == "" {
+		return errors.New("jwt_secret is required")
 	}
-	if c.IndieAuthEndpoint == "" {
-		return errors.New("indieauth_endpoint is required")
+	if c.EncryptionKey == "" {
+		return errors.New("encryption_key is required (32 bytes)")
 	}
-	if c.SiteURL == "" {
-		return errors.New("site_url is required")
+	if len(c.EncryptionKey) != 32 {
+		return errors.New("encryption_key must be exactly 32 bytes")
 	}
+	if c.SessionSecret == "" {
+		return errors.New("session_secret is required")
+	}
+	if c.ServiceURL == "" {
+		return errors.New("service_url is required")
+	}
+	// RepoURL, AuthorName, AuthorEmail no longer required (per-user now)
 	return nil
 }
