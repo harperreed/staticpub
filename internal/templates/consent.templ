@@ -1,0 +1,44 @@
+// internal/templates/consent.templ
+package templates
+
+templ Consent(clientID, siteName, scope, redirectURI, state string) {
+	@Base("Authorize") {
+		<div class="max-w-md mx-auto">
+			<h2 class="text-2xl font-bold mb-6">Authorize Application</h2>
+
+			<div class="bg-white border rounded-lg p-6 mb-6">
+				<p class="text-sm text-gray-600 mb-2">Application</p>
+				<p class="font-semibold mb-4">{ clientID }</p>
+
+				<p class="text-sm text-gray-600 mb-2">Site</p>
+				<p class="font-semibold mb-4">{ siteName }</p>
+
+				<p class="text-sm text-gray-600 mb-2">Permissions</p>
+				<ul class="list-disc list-inside text-sm">
+					<li>Create posts</li>
+					<li>Update posts</li>
+					<li>Delete posts</li>
+					<li>Upload media</li>
+				</ul>
+			</div>
+
+			<form method="POST" action="/auth/authorize" class="space-y-4">
+				<input type="hidden" name="client_id" value={ clientID }/>
+				<input type="hidden" name="redirect_uri" value={ redirectURI }/>
+				<input type="hidden" name="state" value={ state }/>
+				<input type="hidden" name="scope" value={ scope }/>
+
+				<div class="flex gap-4">
+					<button type="submit" name="action" value="authorize"
+						class="flex-1 bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">
+						Authorize
+					</button>
+					<button type="submit" name="action" value="deny"
+						class="flex-1 bg-gray-200 text-gray-800 px-6 py-2 rounded hover:bg-gray-300">
+						Deny
+					</button>
+				</div>
+			</form>
+		</div>
+	}
+}

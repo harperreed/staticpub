@@ -103,6 +103,38 @@ func GetSiteByID(db *sql.DB, id int64) (*Site, error) {
 	return &s, nil
 }
 
+func GetSiteByUserID(db *sql.DB, userID int64) (*Site, error) {
+	site := &Site{}
+	err := db.QueryRow(`
+		SELECT id, user_id, site_url, repo_url, repo_branch, created_at
+		FROM sites
+		WHERE user_id = ?
+		LIMIT 1
+	`, userID).Scan(&site.ID, &site.UserID, &site.SiteURL, &site.RepoURL, &site.RepoBranch, &site.CreatedAt)
+
+	if err != nil {
+		return nil, err
+	}
+
+	// Load config
+	site.Config = make(map[string]string)
+	rows, err := db.Query(`SELECT key, value FROM site_config WHERE site_id = ?`, site.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var key, value string
+		if err := rows.Scan(&key, &value); err != nil {
+			return nil, err
+		}
+		site.Config[key] = value
+	}
+
+	return site, rows.Err()
+}
+
 func GetSitesByUserID(db *sql.DB, userID int64) ([]*Site, error) {
 	rows, err := db.Query(`
 		SELECT id, user_id, site_url, repo_url, repo_branch, created_at
