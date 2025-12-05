@@ -1,0 +1,16 @@
+package templates
+
+import "github.com/harper/staticpub/internal/templates/components"
+
+templ Base(title string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		@components.Head(title)
+		<body class="bg-gray-50 min-h-screen">
+			@components.Header()
+			<main class="container mx-auto px-4 py-8 max-w-4xl">
+				{ children... }
+			</main>
+		</body>
+	</html>
+}
