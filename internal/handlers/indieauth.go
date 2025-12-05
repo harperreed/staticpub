@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/harper/staticpub/internal/auth"
 	"github.com/harper/staticpub/internal/models"
@@ -89,4 +90,87 @@ func (h *IndieAuthHandler) processConsent(w http.ResponseWriter, r *http.Request
 	redirectURI := r.FormValue("redirect_uri")
 	state := r.FormValue("state")
 	http.Redirect(w, r, fmt.Sprintf("%s?code=%s&state=%s", redirectURI, code, state), http.StatusFound)
+}
+
+func (h *IndieAuthHandler) Token(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	grantType := r.FormValue("grant_type")
+
+	switch grantType {
+	case "authorization_code":
+		h.exchangeCode(w, r)
+	case "refresh_token":
+		h.refreshToken(w, r)
+	default:
+		http.Error(w, "Unsupported grant_type", http.StatusBadRequest)
+	}
+}
+
+func (h *IndieAuthHandler) exchangeCode(w http.ResponseWriter, r *http.Request) {
+	code := r.FormValue("code")
+
+	// Validate authorization code (it's a JWT)
+	claims, err := auth.ValidateAccessToken(code, h.JWTSecret)
+	if err != nil {
+		http.Error(w, "Invalid code", http.StatusBadRequest)
+		return
+	}
+
+	// Generate new access token (30 days)
+	accessToken, err := auth.GenerateAccessToken(claims.UserID, claims.SiteID, claims.Scope, h.JWTSecret)
+	if err != nil {
+		http.Error(w, "Failed to generate token", http.StatusInternalServerError)
+		return
+	}
+
+	// Generate refresh token
+	refreshTokenString := generateRandomString(64)
+	refreshToken := &models.RefreshToken{
+		UserID:    claims.UserID,
+		SiteID:    claims.SiteID,
+		Scope:     claims.Scope,
+		ExpiresAt: time.Now().Add(90 * 24 * time.Hour), // 90 days
+	}
+
+	err = refreshToken.Create(h.DB, refreshTokenString)
+	if err != nil {
+		http.Error(w, "Failed to create refresh token", http.StatusInternalServerError)
+		return
+	}
+
+	// Return tokens
+	w.Header().Set("Content-Type", "application/json")
+	fmt.Fprintf(w, `{"access_token":"%s","refresh_token":"%s","token_type":"Bearer","expires_in":2592000}`, accessToken, refreshTokenString)
+}
+
+func (h *IndieAuthHandler) refreshToken(w http.ResponseWriter, r *http.Request) {
+	refreshTokenString := r.FormValue("refresh_token")
+
+	// Look up refresh token (GetRefreshTokenByHash hashes internally)
+	refreshToken, err := models.GetRefreshTokenByHash(h.DB, refreshTokenString)
+	if err != nil {
+		http.Error(w, "Invalid refresh token", http.StatusBadRequest)
+		return
+	}
+
+	// Check expiration
+	if time.Now().After(refreshToken.ExpiresAt) {
+		http.Error(w, "Refresh token expired", http.StatusBadRequest)
+		return
+	}
+
+	// Generate new access token
+	accessToken, err := auth.GenerateAccessToken(refreshToken.UserID, refreshToken.SiteID, refreshToken.Scope, h.JWTSecret)
+	if err != nil {
+		http.Error(w, "Failed to generate token", http.StatusInternalServerError)
+		return
+	}
+
+	// Return new access token
+	w.Header().Set("Content-Type", "application/json")
+	fmt.Fprintf(w, `{"access_token":"%s","token_type":"Bearer","expires_in":2592000}`, accessToken)
 }
