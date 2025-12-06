@@ -56,19 +56,38 @@ func (h *DashboardHandler) Disconnect(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *DashboardHandler) RevokeToken(w http.ResponseWriter, r *http.Request) {
+	// Get user from session
+	var userID int64
+	err := h.SessionStore.Get(r, "user_id", &userID)
+	if err != nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
 	// Get token ID from URL
 	tokenID := chi.URLParam(r, "id")
 
+	// Verify token belongs to this user before deleting
+	// Get the token first to check ownership
+	token, err := models.GetRefreshTokenByID(h.DB, tokenID)
+	if err != nil {
+		http.Error(w, "Token not found", http.StatusNotFound)
+		return
+	}
+
+	if token.UserID != userID {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+
 	// Delete token
-	err := models.DeleteRefreshToken(h.DB, tokenID)
+	err = models.DeleteRefreshToken(h.DB, tokenID)
 	if err != nil {
 		http.Error(w, "Failed to revoke token", http.StatusInternalServerError)
 		return
 	}
 
 	// Return updated token list (HTMX)
-	var userID int64
-	h.SessionStore.Get(r, "user_id", &userID)
 	tokens, _ := models.ListRefreshTokensByUserID(h.DB, userID)
 
 	// Render just the token list

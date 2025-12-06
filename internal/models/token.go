@@ -98,3 +98,19 @@ func ListRefreshTokensByUserID(db *sql.DB, userID int64) ([]*RefreshToken, error
 func GetRefreshTokensByUserID(db *sql.DB, userID int64) ([]*RefreshToken, error) {
 	return ListRefreshTokensByUserID(db, userID)
 }
+
+// GetRefreshTokenByID retrieves a single refresh token by ID
+func GetRefreshTokenByID(db *sql.DB, tokenID string) (*RefreshToken, error) {
+	var rt RefreshToken
+	err := db.QueryRow(`
+		SELECT id, user_id, site_id, token_hash, scope, expires_at, created_at
+		FROM refresh_tokens
+		WHERE id = ?
+	`, tokenID).Scan(&rt.ID, &rt.UserID, &rt.SiteID, &rt.TokenHash, &rt.Scope, &rt.ExpiresAt, &rt.CreatedAt)
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to get refresh token: %w", err)
+	}
+
+	return &rt, nil
+}

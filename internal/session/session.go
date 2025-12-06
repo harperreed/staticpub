@@ -50,9 +50,17 @@ func (s *Store) Get(r *http.Request, key string, dest interface{}) error {
 	// Type assertion based on destination type
 	switch d := dest.(type) {
 	case *int64:
-		*d = val.(int64)
+		v, ok := val.(int64)
+		if !ok {
+			return fmt.Errorf("session value is not int64")
+		}
+		*d = v
 	case *string:
-		*d = val.(string)
+		v, ok := val.(string)
+		if !ok {
+			return fmt.Errorf("session value is not string")
+		}
+		*d = v
 	default:
 		return fmt.Errorf("unsupported type")
 	}

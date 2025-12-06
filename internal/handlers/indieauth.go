@@ -3,7 +3,9 @@
 package handlers
 
 import (
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"time"
@@ -74,7 +76,12 @@ func (h *IndieAuthHandler) processConsent(w http.ResponseWriter, r *http.Request
 	}
 
 	// Generate authorization code (short-lived JWT)
-	site, _ := models.GetSiteByUserID(h.DB, userID)
+	site, err := models.GetSiteByUserID(h.DB, userID)
+	if err != nil {
+		http.Error(w, "No site configured", http.StatusBadRequest)
+		return
+	}
+
 	scope := r.FormValue("scope")
 	if scope == "" {
 		scope = "create update delete media"
@@ -150,8 +157,12 @@ func (h *IndieAuthHandler) exchangeCode(w http.ResponseWriter, r *http.Request) 
 func (h *IndieAuthHandler) refreshToken(w http.ResponseWriter, r *http.Request) {
 	refreshTokenString := r.FormValue("refresh_token")
 
-	// Look up refresh token (GetRefreshTokenByHash hashes internally)
-	refreshToken, err := models.GetRefreshTokenByHash(h.DB, refreshTokenString)
+	// Hash the refresh token to look it up
+	hash := sha256.Sum256([]byte(refreshTokenString))
+	tokenHash := hex.EncodeToString(hash[:])
+
+	// Look up refresh token by hash
+	refreshToken, err := models.GetRefreshTokenByHash(h.DB, tokenHash)
 	if err != nil {
 		http.Error(w, "Invalid refresh token", http.StatusBadRequest)
 		return
